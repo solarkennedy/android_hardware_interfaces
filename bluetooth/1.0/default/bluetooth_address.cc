@@ -65,6 +65,12 @@ bool BluetoothAddress::get_local_address(uint8_t* local_addr) {
 
       // If the address is not all zeros, then use it.
       const uint8_t zero_bdaddr[kBytes] = {0, 0, 0, 0, 0, 0};
+      if (bytes_read == kBytes &&
+          memcmp(address, zero_bdaddr, kBytes) != 0) {
+        memcpy(local_addr, address, kBytes);
+        ALOGD("%s: Got binary Factory BDA", __func__);
+        return true;
+      }
       if ((string_to_bytes(address, local_addr)) &&
           (memcmp(local_addr, zero_bdaddr, kBytes) != 0)) {
         ALOGD("%s: Got Factory BDA", __func__);
