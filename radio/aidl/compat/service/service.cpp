@@ -19,6 +19,8 @@
 #include <android-base/logging.h>
 #include <android/binder_manager.h>
 #include <android/binder_process.h>
+
+#include <unistd.h>
 #include <libradiocompat/CallbackManager.h>
 #include <libradiocompat/RadioConfig.h>
 #include <libradiocompat/RadioData.h>
@@ -84,6 +86,13 @@ static void main() {
     base::InitLogging(nullptr, base::LogdLogger(base::RADIO));
     base::SetDefaultTag("radiocompat");
     base::SetMinimumLogSeverity(base::VERBOSE);
+    // The HIDL RIL underneath us restarts at least once per boot on this
+    // platform. In-flight AIDL calls forwarded into the just-died proxy carry
+    // DEAD_OBJECT in an unchecked Return<>, whose destructor is LOG(FATAL) —
+    // an abort + tombstone for a routine event (and a race the death recipient
+    // cannot close). The fatal message is already in the log when the aborter
+    // runs; exit cleanly and let init restart us.
+    base::SetAborter([](const char* /* msg */) { _exit(1); });
     LOG(DEBUG) << "Radio HAL compat service starting...";
 
     publishRadioConfig();
